@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to Annera</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            text-align: center;
+            /* Your requested gradient background */
+            background: #77A1D3; 
+            background: -webkit-linear-gradient(to left, #E684AE, #79CBCA, #77A1D3);
+            background: linear-gradient(to left, #E684AE, #79CBCA, #77A1D3);
+            overflow: hidden;
+        }
+        .container {
+            position: relative;
+            z-index: 2;
+        }
+        h1 {
+            font-size: 5rem;
+            font-weight: 700;
+            margin: 0;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        p {
+            font-size: 1.5rem;
+            font-weight: 300;
+            margin-bottom: 50px;
+            opacity: 0.9;
+        }
+        .stats-grid {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 50px;
+        }
+        .orb {
+            width: 180px;
+            height: 180px;
+            background-color: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+            animation: float 6s ease-in-out infinite;
+        }
+        .orb:nth-child(2) {
+            animation-delay: 2s;
+        }
+        .orb:nth-child(3) {
+            animation-delay: 4s;
+        }
+        .orb h2 {
+            font-size: 3.5rem;
+            margin: 0;
+        }
+        .orb p {
+            font-size: 1rem;
+            margin: 0;
+            font-weight: 300;
+            opacity: 0.8;
+        }
+        .dashboard-button {
+            display: inline-block;
+            background-color: #fff;
+            color: #E684AE;
+            padding: 15px 40px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .dashboard-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Annera</h1>
+        <p>AI-Powered Food Rescue Platform</p>
+        
+        <div class="stats-grid">
+            <div class="orb">
+                <h2 class="counter" data-target="{{ stats.donations_completed }}">0</h2>
+                <p>Donations Done</p>
+            </div>
+            <div class="orb">
+                <h2 class="counter" data-target="{{ stats.recipients_registered }}">0</h2>
+                <p>Recipients Active</p>
+            </div>
+            <div class="orb">
+                <h2 class="counter" data-target="{{ stats.meals_served }}">0</h2>
+                <p>Meals Served</p>
+            </div>
+        </div>
+        
+        <a href="/dashboard" class="dashboard-button">Enter Admin Dashboard</a>
+    </div>
+
+    <script>
+        const counters = document.querySelectorAll('.counter');
+        const speed = 200; // The lower the slower
+
+        counters.forEach(counter => {
+            const updateCount = () => {
+                const target = +counter.getAttribute('data-target');
+                const count = +counter.innerText;
+                const inc = Math.ceil(target / speed);
+
+                if (count < target) {
+                    counter.innerText = count + inc;
+                    setTimeout(updateCount, 10);
+                } else {
+                    counter.innerText = target;
+                }
+            };
+            updateCount();
+        });
+    </script>
+</body>
+</html>

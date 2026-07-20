@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Annera Dashboard</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-action-color: #8A2BE2; /* A vibrant purple */
+            --secondary-action-color: #2C5F2D; /* Lush Green */
+            --accent-color: #FDB813; /* Golden Yellow */
+            --card-background: rgba(255, 255, 255, 0.25); /* Slightly more opaque for better contrast */
+            --text-color: #0b3d61; /* NEW: Rich Dark Blue for all text */
+            --text-on-dark-bg: #FFFFFF;
+            --input-bg-color: rgba(255, 255, 255, 0.3);
+            --input-focus-bg-color: rgba(255, 255, 255, 0.95);
+            --border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 2rem;
+            background: #77A1D3;
+            background: -webkit-linear-gradient(to right, #E684AE, #79CBCA, #77A1D3);
+            background: linear-gradient(to right, #E684AE, #79CBCA, #77A1D3);
+            color: var(--text-color); /* Applied default text color */
+            min-height: 100vh;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; }
+        
+        h1, h2, h3, h4 { 
+            font-weight: 600; 
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1); 
+            border-bottom: 1px solid rgba(11, 61, 97, 0.2);
+            padding-bottom: 0.5rem;
+            color: var(--text-color); /* Explicitly set heading color */
+        }
+        h1 { font-size: 2.5rem; margin-bottom: 2rem; }
+        
+        .card {
+            background: var(--card-background);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+        }
+        
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 2rem; }
+        
+        form { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        
+        input, select, button {
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--input-bg-color);
+            color: var(--text-color);
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            transition: all 0.2s ease-in-out;
+        }
+        input::placeholder { color: var(--text-color); opacity: 0.7; }
+        select { appearance: none; -webkit-appearance: none; }
+        
+        input:focus, select:focus {
+            background: var(--input-focus-bg-color);
+            color: #333333;
+            border: 1px solid var(--primary-action-color);
+            outline: none;
+            box-shadow: 0 0 10px rgba(138, 43, 226, 0.5);
+        }
+        
+        button { background-color: var(--primary-action-color); color: var(--text-on-dark-bg); cursor: pointer; font-weight: bold; }
+        button:hover { transform: translateY(-3px); box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; background: transparent; border-radius: 10px; overflow: hidden; }
+        th, td { padding: 15px; text-align: left; }
+        thead { background-color: rgba(0,0,0,0.2); color: var(--text-on-dark-bg); }
+        tbody tr { border-bottom: 1px solid var(--border-color); }
+        tbody tr:last-child { border-bottom: none; }
+        
+        .map-container { height: 300px; border-radius: 10px; }
+        
+        #match-results ul { list-style-type: none; padding: 0; }
+        #match-results li { display: flex; justify-content: space-between; align-items: center; background-color: var(--input-bg-color); padding: 10px; border-radius: 8px; margin-bottom: 5px; }
+        
+        .assign-btn { background-color: var(--accent-color); color: black; }
+        .action-btn { font-size: 0.8rem; padding: 5px 10px; margin-left: 5px; }
+        
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.4); }
+        .modal-content { background: linear-gradient(to right, #e684aebe, #79cbcab2, #77a1d3b6); backdrop-filter: blur(20px); color: var(--text-on-dark-bg); margin: 10% auto; padding: 20px; border: 1px solid var(--border-color); width: 80%; max-width: 800px; border-radius: 20px; }
+        .close { color: white; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        #tracking-map { height: 500px; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Annera AI Platform Dashboard</h1>
+    <div class="card">
+        <h2>Live Donations Tracking</h2>
+        <div id="live-donations-container"><p>Loading live donations...</p></div>
+    </div>
+    <div class="card">
+        <h2>Actions & AI Tools</h2>
+        <div class="grid-2">
+            <div>
+                <h3>Create Donation & Find Match</h3>
+                <form id="match-form">
+                    <div class="form-grid">
+                        <input type="number" name="quantity" placeholder="Quantity (e.g., 100)" required>
+                        <select name="type"><option value="Veg">Veg</option><option value="Non-Veg">Non-Veg</option></select>
+                        <input type="text" id="match-latitude" name="latitude" placeholder="Select location on map" readonly required>
+                        <input type="text" id="match-longitude" name="longitude" placeholder="Select location on map" readonly required>
+                    </div>
+                    <div id="match-map" class="map-container"></div>
+                    <button type="submit">Create & Find Matches</button>
+                </form>
+                <h4>Match Results:</h4>
+                <div id="match-results">Results will appear here...</div>
+            </div>
+            <div>
+                <h3>Wastage Prediction Engine</h3>
+                <form id="predict-form">
+                    <div class="form-grid">
+                        <input type="number" name="day_of_week" placeholder="Day of Week (1-7)" required>
+                        <input type="number" name="booked_guests" placeholder="Booked Guests (e.g., 350)" required>
+                        <select name="is_weekend"><option value="0">Weekday</option><option value="1">Weekend</option></select>
+                        <select name="event_type"><option value="1">Regular</option><option value="2">Party</option><option value="3">Wedding</option></select>
+                    </div>
+                    <select name="is_festival"><option value="0">No</option><option value="1">Yes, Festival</option></select>
+                    <button type="submit">Predict Wastage</button>
+                </form>
+                <h4>Prediction Result:</h4>
+                <pre id="predict-result" style="background: var(--input-bg-color); color: var(--text-color); padding: 1rem; border-radius: 8px;">Prediction will appear here...</pre>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <h2>Manage Recipients</h2>
+        <form action="/add" method="POST">
+            <h3>Add New Recipient</h3>
+             <div class="form-grid">
+                <input type="text" name="name" placeholder="Recipient Name" required>
+                <input type="number" name="capacity" placeholder="Capacity" required>
+                <select name="preference"><option value="Any">Any</option><option value="Veg Only">Veg Only</option></select>
+                <input type="text" id="add-latitude" name="latitude" placeholder="Select on map below" readonly required>
+                <input type="text" id="add-longitude" name="longitude" placeholder="Select on map below" readonly required>
+             </div>
+             <div id="add-map" class="map-container"></div>
+            <button type="submit" style="background-color: var(--secondary-action-color); margin-top: 1rem; color: var(--text-on-dark-bg);">+ Add New Recipient</button>
+        </form>
+        <h3>Current Recipients List</h3>
+        <table id="recipients-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Capacity</th><th>Preference</th><th>Last Donation</th></tr></thead>
+            <tbody>
+                {% for recipient in recipients %}
+                <tr><td>{{ recipient.recipient_id }}</td><td>{{ recipient.name }}</td><td>{{ recipient.capacity }}</td><td>{{ recipient.preference }}</td><td>{{ recipient.last_donation_date if recipient.last_donation_date else 'N/A' }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div id="trackingModal" class="modal"><div class="modal-content"><span class="close">&times;</span><h2 id="tracking-title"></h2><div id="tracking-map"></div></div></div>
+<script>
+    // The JavaScript block is exactly the same as the previous version.
+    function initializeMap(mapId, latInputId, lonInputId) { var map = L.map(mapId).setView([10.8050, 78.6821], 13); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map); var marker; map.on('click', function(e) { if (marker) map.removeLayer(marker); var lat = e.latlng.lat.toFixed(6); var lon = e.latlng.lng.toFixed(6); marker = L.marker(e.latlng).addTo(map); document.getElementById(latInputId).value = lat; document.getElementById(lonInputId).value = lon; }); return map; }
+    const matchMap = initializeMap('match-map', 'match-latitude', 'match-longitude'); initializeMap('add-map', 'add-latitude', 'add-longitude');
+    const matchForm = document.getElementById('match-form'); const matchResultsDiv = document.getElementById('match-results'); const predictForm = document.getElementById('predict-form'); const predictResult = document.getElementById('predict-result'); var resultMarkers = [];
+    matchForm.addEventListener('submit', async (event) => { event.preventDefault(); const data = Object.fromEntries(new FormData(matchForm).entries()); data.latitude = parseFloat(data.latitude); data.longitude = parseFloat(data.longitude); data.quantity = parseInt(data.quantity); matchResultsDiv.innerHTML = 'Creating donation and finding matches...'; const response = await fetch('/create_donation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); const result = await response.json(); resultMarkers.forEach(marker => matchMap.removeLayer(marker)); resultMarkers = []; if (!result.matches || result.matches.length === 0) { matchResultsDiv.innerHTML = `<strong>${result.message}</strong> But no suitable matches found.`; return; } matchResultsDiv.innerHTML = `<strong>${result.message}</strong><br>Now, assign it to a recipient:`; const list = document.createElement('ul'); result.matches.forEach((match) => { const li = document.createElement('li'); li.innerHTML = `<span>${match.name} (Dist: ${match.distance_km.toFixed(1)} km)</span><button class="assign-btn" data-donation-id="${result.donation_id}" data-recipient-id="${match.id}">Assign</button>`; list.appendChild(li); }); matchResultsDiv.appendChild(list); });
+    predictForm.addEventListener('submit', async (event) => { event.preventDefault(); const data = Object.fromEntries(new FormData(predictForm).entries()); for (const key in data) { data[key] = parseInt(data[key]); } predictResult.textContent = 'Predicting...'; const response = await fetch('/predict_wastage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); const result = await response.json(); if (result.predicted_wastage_kg !== undefined) { predictResult.textContent = `Predicted Wastage: ${result.predicted_wastage_kg.toFixed(2)} kg`; } else { predictResult.textContent = JSON.stringify(result, null, 2); } });
+    document.addEventListener('click', async (event) => { if (event.target.classList.contains('assign-btn')) { const button = event.target; const donationId = button.dataset.donationId; const recipientId = button.dataset.recipientId; const response = await fetch(`/donations/${donationId}/assign`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipient_id: recipientId }) }); const result = await response.json(); alert(result.message); matchResultsDiv.innerHTML = 'Results will appear here...'; fetchLiveDonations(); } });
+    const liveDonationsContainer = document.getElementById('live-donations-container');
+    async function fetchLiveDonations() { const response = await fetch('/donations/live'); const donations = await response.json(); liveDonationsContainer.innerHTML = ''; if (donations.length === 0) { liveDonationsContainer.innerHTML = '<p>No active donations.</p>'; return; } const table = document.createElement('table'); table.innerHTML = `<thead><tr><th>ID</th><th>Recipient</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody>`; const tbody = table.querySelector('tbody'); donations.forEach(d => { let actions = ''; if (d.status === 'Assigned') { actions = `<button class="action-btn" onclick="simulatePickup(${d.donation_id})">Simulate Pickup</button>`; } else if (d.status === 'InTransit') { actions = `<button class="action-btn" onclick='trackOnMap(${JSON.stringify(d)})'>Track Live</button><button class="action-btn" onclick="simulateDelivery(${d.donation_id})">Simulate Delivery</button>`; } tbody.innerHTML += `<tr><td>#${d.donation_id}</td><td>${d.recipient_name || 'Not Assigned'}</td><td><span class="status ${d.status}">${d.status}</span></td><td>${actions}</td></tr>`; }); liveDonationsContainer.appendChild(table); }
+    async function simulatePickup(donationId) { await fetch(`/donations/${donationId}/pickup`, { method: 'POST' }); alert(`Donation #${donationId} is now In Transit!`); fetchLiveDonations(); }
+    async function simulateDelivery(donationId) { if(trackingInterval) clearInterval(trackingInterval); await fetch(`/donations/${donationId}/deliver`, { method: 'POST' }); alert(`Donation #${donationId} has been delivered!`); fetchLiveDonations(); }
+    const modal = document.getElementById('trackingModal'); const trackingTitle = document.getElementById('tracking-title'); let trackingMap; let trackingInterval;
+    function trackOnMap(donation) { trackingTitle.innerText = `Tracking Donation #${donation.donation_id}`; modal.style.display = "block"; if (!trackingMap) { trackingMap = L.map('tracking-map'); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(trackingMap); } trackingMap.eachLayer(layer => { if (layer instanceof L.Marker) trackingMap.removeLayer(layer); }); trackingMap.setView([(donation.donor_lat + donation.recipient_lat) / 2, (donation.donor_lon + donation.recipient_lon) / 2], 13); L.marker([donation.donor_lat, donation.donor_lon]).addTo(trackingMap).bindPopup('Donor'); L.marker([donation.recipient_lat, donation.recipient_lon]).addTo(trackingMap).bindPopup('Recipient'); var vMarker = L.marker([donation.volunteer_lat, donation.volunteer_lon], { icon: L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/64/6003/6003264.png', iconSize: [40, 40] }) }).addTo(trackingMap).bindPopup('Volunteer'); if(trackingInterval) clearInterval(trackingInterval); trackingInterval = setInterval(async () => { let lat = vMarker.getLatLng().lat, lon = vMarker.getLatLng().lng; let newLat = lat + (donation.recipient_lat - lat) * 0.1; let newLon = lon + (donation.recipient_lon - lon) * 0.1; vMarker.setLatLng([newLat, newLon]); await fetch(`/donations/${donation.donation_id}/update_location`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat: newLat, lon: newLon }) }); if (trackingMap.distance([newLat, newLon], [donation.recipient_lat, donation.recipient_lon]) < 100) { clearInterval(trackingInterval); alert(`Donation #${donation.donation_id} is near the destination!`); } }, 3000); }
+    document.querySelector('.close').onclick = function() { modal.style.display = "none"; if(trackingInterval) clearInterval(trackingInterval); }
+    document.addEventListener('DOMContentLoaded', fetchLiveDonations); setInterval(fetchLiveDonations, 5000);
+</script>
+</body>
+</html>
